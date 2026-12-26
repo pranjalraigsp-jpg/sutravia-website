@@ -9,7 +9,7 @@ description = "PostgreSQL connection URI containing embedded credentials"
 regex = '''postgres(ql)?://[^:\s]+:[^\s@]+@[^\s]+'''
 tags = ["database", "secret"]
 
-  [[rules.allowlist]]
+  [rules.allowlist]
   regexTarget = "match"
   regexes = ['''REPLACE_WITH_''', ''':placeholder@''']
 
@@ -19,7 +19,7 @@ description = "Hardcoded IP_HASH_SALT value"
 regex = '''IP_HASH_SALT\s*=\s*['"]?[A-Za-z0-9+/=_-]{32,}'''
 tags = ["secret", "salt"]
 
-  [[rules.allowlist]]
+  [rules.allowlist]
   regexTarget = "match"
   regexes = ['''REPLACE_WITH_''']
 
