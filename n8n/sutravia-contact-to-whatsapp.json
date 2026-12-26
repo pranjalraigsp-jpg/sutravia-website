@@ -1,0 +1,164 @@
+{
+  "name": "Sutravia Contact Form -> WhatsApp Business Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sutravia-whatsapp-enquiry",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Contact Form Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const headers = $input.first().json.headers || {};\nconst body = $input.first().json.body || {};\n\nconst expectedSecret = $env.N8N_WEBHOOK_SECRET || '';\nconst incomingSecret = headers['x-sutravia-webhook-secret'] || '';\nif (!expectedSecret || incomingSecret !== expectedSecret) {\n  throw new Error('Unauthorized webhook request');\n}\n\nif (!body.recipientNumber || !body.formattedMessage || !body.enquiry?.email) {\n  throw new Error('Missing required enquiry payload fields');\n}\n\nreturn [{\n  json: {\n    recipientNumber: String(body.recipientNumber).replace(/^\\+/, ''),\n    formattedMessage: body.formattedMessage,\n    templateParameters: (body.templateParameters || []).map((value) => ({\n      type: 'text',\n      text: String(value ?? 'N/A').slice(0, 1024)\n    })),\n    enquiry: body.enquiry\n  }\n}];"
+      },
+      "id": "validate-and-format",
+      "name": "Verify Secret & Format Enquiry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v22.0/{{ $env.WHATSAPP_PHONE_NUMBER_ID }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.WHATSAPP_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  \"messaging_product\": \"whatsapp\",\n  \"to\": $json.recipientNumber,\n  \"type\": \"template\",\n  \"template\": {\n    \"name\": $env.WHATSAPP_TEMPLATE_NAME || \"sutravia_new_enquiry_alert\",\n    \"language\": { \"code\": \"en\" },\n    \"components\": [\n      {\n        \"type\": \"body\",\n        \"parameters\": $json.templateParameters\n      }\n    ]\n  }\n} }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "send-whatsapp-cloud-api",
+      "name": "Send Meta WhatsApp Cloud API Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ Boolean($json.body && Array.isArray($json.body.messages) && $json.body.messages[0] && $json.body.messages[0].id) }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "check-meta-delivery",
+      "name": "Confirm WhatsApp Delivery",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1020, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"delivered\": true, \"messageId\": $json.body.messages[0].id } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-success",
+      "name": "Return Delivery Confirmed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1280, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"delivered\": false, \"error\": $json.body?.error?.message || \"WhatsApp Cloud API did not accept the message.\" } }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "respond-failure",
+      "name": "Return Delivery Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1280, 420]
+    }
+  ],
+  "connections": {
+    "Contact Form Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify Secret & Format Enquiry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Secret & Format Enquiry": {
+      "main": [
+        [
+          {
+            "node": "Send Meta WhatsApp Cloud API Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Meta WhatsApp Cloud API Alert": {
+      "main": [
+        [
+          {
+            "node": "Confirm WhatsApp Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm WhatsApp Delivery": {
+      "main": [
+        [
+          {
+            "node": "Return Delivery Confirmed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Delivery Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

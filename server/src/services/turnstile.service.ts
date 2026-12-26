@@ -12,11 +12,20 @@ const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/sit
 
 export function createTurnstileVerifier(
   secretKey: string,
-  fetchFn: typeof fetch = fetch
+  fetchFn: typeof fetch = fetch,
+  isProduction = true
 ): TurnstileVerifier {
   return async (token: string, remoteIp: string) => {
     if (!token.trim()) {
       return { ok: false, errorCodes: ['missing-input-response'] };
+    }
+
+    if (
+      !isProduction &&
+      secretKey === 'dev-local-turnstile-secret' &&
+      token === 'dev-local-bypass'
+    ) {
+      return { ok: true };
     }
 
     const controller = new AbortController();

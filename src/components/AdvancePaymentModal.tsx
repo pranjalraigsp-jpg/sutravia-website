@@ -11,18 +11,13 @@ import {
   getAdvance,
   getBalance,
 } from '../data/pricing';
-import { submitLead, wakeBackendHealth } from '../lib/leads';
+import { wakeBackendHealth } from '../lib/leads';
 import { startAdvancePayment } from '../lib/payments';
 
 interface AdvancePaymentModalProps {
   item: BookableItem | null;
   offerExpired: boolean;
   formattedTime: string;
-  visitor?: {
-    name: string;
-    email: string;
-    phone: string;
-  } | null;
   onClose: () => void;
   onBookedWithoutLink: (details: {
     contactOption: string;
@@ -35,7 +30,6 @@ export function AdvancePaymentModal({
   item,
   offerExpired,
   formattedTime,
-  visitor,
   onClose,
   onBookedWithoutLink,
 }: AdvancePaymentModalProps) {
@@ -139,17 +133,6 @@ export function AdvancePaymentModal({
         currency: 'INR',
         paymentLink: item.advancePaymentLink,
       });
-
-      if (visitor?.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(visitor.email)) {
-        await submitLead({
-          name: visitor.name || 'Website Visitor',
-          email: visitor.email,
-          phone: visitor.phone || undefined,
-          message: `Booking ${item.name}: pay ${formatINR(advanceAmount)} (${ADVANCE_PERCENT}%) to start, ${formatINR(balanceAmount)} after completion.`,
-          captchaToken: captchaToken || 'dev-local-bypass',
-          source: 'book-button',
-        });
-      }
 
       if (paymentResult.openedExternalLink) {
         onClose();

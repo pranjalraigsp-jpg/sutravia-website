@@ -14,11 +14,16 @@ import {
   createTurnstileVerifier,
   type TurnstileVerifier,
 } from './services/turnstile.service.js';
+import {
+  createWhatsAppEnquiryService,
+  type WhatsAppWebhookSender,
+} from './services/whatsappWebhook.service.js';
 
 export interface CreateAppOptions {
   logger?: Logger;
   db?: DbService;
   verifyTurnstile?: TurnstileVerifier;
+  whatsappWebhookSender?: WhatsAppWebhookSender;
   extraRoutes?: express.Router;
 }
 
@@ -30,8 +35,13 @@ export function createApp(
   const logger = options.logger ?? createLogger(config.nodeEnv);
   const db = options.db ?? createDbService(config);
   const verifyTurnstile =
-    options.verifyTurnstile ?? createTurnstileVerifier(config.turnstileSecretKey);
+    options.verifyTurnstile ??
+    createTurnstileVerifier(config.turnstileSecretKey, fetch, config.isProduction);
   const leadService = createLeadService(db, config);
+  const whatsappEnquiryService = createWhatsAppEnquiryService(
+    config,
+    options.whatsappWebhookSender
+  );
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -48,6 +58,7 @@ export function createApp(
     createRoutes({
       db,
       leadService,
+      whatsappEnquiryService,
       verifyTurnstile,
       logger,
     })

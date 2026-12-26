@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { MessageCircle, Send, X } from 'lucide-react';
+import { Mail, MessageCircle, Send, X } from 'lucide-react';
 import { Logo } from './Logo';
 import { HAS_TURNSTILE_SITE_KEY, TurnstileWidget } from './TurnstileWidget';
 import {
@@ -30,10 +30,10 @@ function formatTime() {
 
 export function ChatbotWidget({
   offerExpired = false,
-  visitorName,
+  onContactClick,
 }: {
   offerExpired?: boolean;
-  visitorName?: string;
+  onContactClick?: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -47,29 +47,14 @@ export function ChatbotWidget({
     {
       id: 'welcome',
       sender: 'bot',
-      text: getPersonalizedWelcomeMessage(visitorName),
+      text: getPersonalizedWelcomeMessage(),
       time: formatTime(),
     },
   ]);
 
-  useEffect(() => {
-    if (!visitorName) return;
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.id === 'welcome'
-          ? { ...m, text: getPersonalizedWelcomeMessage(visitorName) }
-          : m
-      )
-    );
-  }, [visitorName]);
-
   const inputRef = useRef<HTMLInputElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion();
-
-  const whatsappUrl = `https://wa.me/${SITE.contact.whatsappNumber}?text=${encodeURIComponent(
-    'Hi Sutravia! I chatted with your assistant and would like to speak with the founder.'
-  )}`;
 
   // Move focus to input when panel opens
   useEffect(() => {
@@ -129,7 +114,7 @@ export function ChatbotWidget({
         setIsTyping(false);
         appendMessage(
           'bot',
-          `You can chat directly with ${SITE.founder.name} on WhatsApp or jump to our contact form below.`,
+          `Submit your enquiry via our Contact Form below or email ${SITE.contact.email}, and ${SITE.founder.name} will contact you personally on WhatsApp or email.`,
           { showHumanActions: true }
         );
       }, 350);
@@ -243,32 +228,47 @@ export function ChatbotWidget({
 
   return (
     <>
-      {/* Floating Launcher Button */}
+      {/* Fixed Global Contact + Chatbot Floating Controls */}
       <motion.div
         initial={prefersReducedMotion ? false : { scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.4, delay: 0.4 }}
-        className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50"
+        className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)]"
       >
         {!isOpen ? (
-          <div className="relative">
-            {!prefersReducedMotion ? (
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 rounded-full animate-ping opacity-35 bg-[#B600A8]"
-              />
-            ) : null}
+          <div className="flex items-center gap-2.5 sm:gap-3.5">
             <button
               type="button"
               onClick={() => {
                 wakeBackendHealth();
-                setIsOpen(true);
+                onContactClick?.();
               }}
-              aria-label="Open Sutravia Assistant chat"
-              className="contact-btn relative w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-white shadow-2xl hover:scale-105 active:scale-95 transition-transform duration-200"
+              aria-label="Contact Me — open contact form"
+              className="contact-btn h-12 sm:h-14 px-5 sm:px-7 rounded-full inline-flex items-center justify-center gap-2 text-white font-medium uppercase tracking-widest text-[11px] sm:text-sm hover:scale-[1.03] active:scale-[0.98] transition-transform duration-200 select-none whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0C0C0C] cursor-pointer"
             >
-              <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6" />
+              <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Contact Me</span>
             </button>
+
+            <div className="relative shrink-0">
+              {!prefersReducedMotion ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full animate-ping opacity-35 bg-[#B600A8]"
+                />
+              ) : null}
+              <button
+                type="button"
+                onClick={() => {
+                  wakeBackendHealth();
+                  setIsOpen(true);
+                }}
+                aria-label="Open Sutravia Assistant chat"
+                className="contact-btn relative w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-white hover:scale-105 active:scale-95 transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0C0C0C] cursor-pointer"
+              >
+                <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6" />
+              </button>
+            </div>
           </div>
         ) : null}
       </motion.div>
@@ -343,19 +343,15 @@ export function ChatbotWidget({
                     {msg.showHumanActions ? (
                       <div className="flex flex-wrap gap-2 mt-2.5">
                         <a
-                          href={whatsappUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center rounded-full bg-[#14998F]/20 border border-[#14998F]/70 px-3 py-1 text-xs font-medium text-[#D7E2EA] hover:bg-[#14998F]/35 transition-colors"
-                        >
-                          WhatsApp Chat
-                        </a>
-                        <a
                           href="#contact"
-                          onClick={() => setIsOpen(false)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setIsOpen(false);
+                            onContactClick?.();
+                          }}
                           className="inline-flex items-center rounded-full border border-[#D7E2EA]/35 px-3 py-1 text-xs font-medium text-[#D7E2EA] hover:bg-[#D7E2EA]/10 transition-colors"
                         >
-                          Contact Form
+                          Open Contact Form
                         </a>
                       </div>
                     ) : null}
@@ -412,6 +408,7 @@ export function ChatbotWidget({
                           name: leadDraft.name || 'Website Visitor',
                           email: leadDraft.email,
                           phone: leadDraft.phone || undefined,
+                          service: 'Chatbot Enquiry',
                           message: leadDraft.interest || 'Chatbot Quote Request',
                           captchaToken: chatCaptchaToken || 'dev-local-bypass',
                           source: 'chatbot',

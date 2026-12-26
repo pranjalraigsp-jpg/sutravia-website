@@ -17,6 +17,13 @@ export default defineConfig({
   },
   build: {
     rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/framer-motion')) {
+            return 'vendor-motion';
+          }
+        },
+      },
       checks: {
         pluginTimings: false,
       },

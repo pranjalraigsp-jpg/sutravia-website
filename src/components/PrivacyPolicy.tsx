@@ -99,9 +99,10 @@ export function PrivacyPolicy({ isOpen, onClose }: PrivacyPolicyProps) {
                 <strong className="font-medium text-[#D7E2EA]">
                   1. Information We Collect:
                 </strong>{' '}
-                When you sign up, sign in, or submit an enquiry on{' '}
-                {SITE.brandName}, we collect your name, email address, and phone
-                number to reply to enquiries and prepare project quotes.
+                When you submit an enquiry or booking request on{' '}
+                {SITE.brandName}, we collect your name, email address, phone
+                number, selected package, and project requirements to prepare
+                your quote and reply directly.
               </p>
               <p>
                 <strong className="font-medium text-[#D7E2EA]">
@@ -113,12 +114,11 @@ export function PrivacyPolicy({ isOpen, onClose }: PrivacyPolicyProps) {
               </p>
               <p>
                 <strong className="font-medium text-[#D7E2EA]">
-                  3. No Public Visitor Accounts:
+                  3. No Visitor Accounts Required:
                 </strong>{' '}
-                Public visitor sign-up and registration are disabled on{' '}
-                {SITE.brandName}. Only enquiry details you voluntarily submit
-                are processed, while admin access is restricted to the site
-                owner.
+                {SITE.brandName} does not require public account registration or
+                login. Only the project details you voluntarily submit through
+                our enquiry forms are processed.
               </p>
               <p>
                 <strong className="font-medium text-[#D7E2EA]">
@@ -131,8 +131,8 @@ export function PrivacyPolicy({ isOpen, onClose }: PrivacyPolicyProps) {
                 <strong className="font-medium text-[#D7E2EA]">
                   5. Deletion &amp; Contact:
                 </strong>{' '}
-                You may request access to or deletion of your account and
-                contact details at any time by emailing{' '}
+                You may request access to or deletion of your submitted enquiry
+                details at any time by emailing{' '}
                 <a
                   href={`mailto:${SITE.contact.email}`}
                   className="underline text-[#D7E2EA] hover:text-white"

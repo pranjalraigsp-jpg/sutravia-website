@@ -1,4 +1,3 @@
-import { ContactButton } from '../components/ContactButton';
 import { FadeIn } from '../components/FadeIn';
 import { HeroPortrait } from '../components/HeroPortrait';
 import { Logo } from '../components/Logo';
@@ -59,14 +58,14 @@ export function HeroSection() {
       />
 
       {/* Bottom Bar */}
-      <div className="flex justify-between items-end gap-4 px-4 sm:px-6 md:px-10 pb-20 sm:pb-8 md:pb-10 sm:pr-24 md:pr-28 relative z-20 mt-auto">
+      <div className="flex justify-between items-end gap-4 px-4 sm:px-6 md:px-10 pb-24 sm:pb-8 md:pb-10 sm:pr-72 md:pr-80 relative z-20 mt-auto">
         <FadeIn
           delay={0.35}
           y={20}
           className="flex flex-col md:flex-row md:items-end gap-4 md:gap-8"
         >
           <p
-            className="text-[#D7E2EA] font-light uppercase tracking-wide leading-snug max-w-[175px] sm:max-w-[240px] md:max-w-[300px]"
+            className="text-[#D7E2EA] font-light uppercase tracking-wide leading-snug max-w-[280px] sm:max-w-[240px] md:max-w-[300px]"
             style={{ fontSize: 'clamp(0.75rem, 1.4vw, 1.5rem)' }}
           >
             {SITE.heroSubtext}
@@ -84,10 +83,6 @@ export function HeroSection() {
               </div>
             ))}
           </div>
-        </FadeIn>
-
-        <FadeIn delay={0.5} y={20} className="shrink-0">
-          <ContactButton href="#contact" />
         </FadeIn>
       </div>
     </section>

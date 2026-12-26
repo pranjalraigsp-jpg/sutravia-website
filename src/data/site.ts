@@ -33,8 +33,7 @@ export const SITE = {
   contact: {
     // TODO: Replace with your real business email address
     email: 'hello@sutravia.com',
-    // TODO: Replace with your real WhatsApp number in international format (no + or spaces)
-    whatsappNumber: '919999999999',
+    // Private WhatsApp Business number is kept strictly on the backend / n8n (never in frontend code)
     // TODO: Replace with your real social profile URLs
     socials: {
       instagram: 'https://instagram.com/sutravia',
@@ -141,3 +140,32 @@ export const SERVICE_PILLARS = [
   'Website Development',
   'AI Agents & Chatbots',
 ] as const;
+
+export const ENQUIRY_SERVICES = [
+  'Website Development',
+  'AI Automation',
+  'AI Agents & Chatbots',
+  'AI UGC Ads',
+  'CGI Product Ads',
+  'Brand & Social Content',
+] as const;
+
+export const ENQUIRY_PACKAGES = [
+  'Basic',
+  'Standard',
+  'Premium',
+  'UGC & CGI Ads Add-on',
+  'Custom Quote (Scope-Based)',
+] as const;
+
+export interface CountryOption {
+  code: 'IN' | 'US';
+  dialCode: '+91' | '+1';
+  label: string;
+  flag: string;
+}
+
+export const COUNTRIES: readonly CountryOption[] = [
+  { code: 'IN', dialCode: '+91', label: 'India', flag: '🇮🇳' },
+  { code: 'US', dialCode: '+1', label: 'USA', flag: '🇺🇸' },
+];
