@@ -197,4 +197,26 @@ describe('Contact Form -> n8n -> WhatsApp Business Integration', () => {
     }
     expect(statuses).toContain(429);
   });
+
+  it('allocates a 20s request timeout budget (> Turnstile + n8n timeouts) and handles slow post-timeout completion without ERR_HTTP_HEADERS_SENT', async () => {
+    const config = parseAppConfig(BASE_ENV_WITH_WEBHOOK);
+    expect(config.requestTimeoutMs).toBe(20_000);
+
+    const shortTimeoutConfig = { ...config, requestTimeoutMs: 40 };
+    const { app } = createApp(shortTimeoutConfig, {
+      db: { query: async () => ({ rowCount: 0, rows: [] }), close: async () => {} },
+      verifyTurnstile: async () => ({ ok: true }),
+      whatsappWebhookSender: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        return { delivered: true, messageId: 'wamid.late' };
+      },
+    });
+
+    const res = await request(app).post('/api/enquiries/whatsapp').send(VALID_ENQUIRY);
+    expect(res.status).toBe(503);
+    expect(res.body.error).toMatch(/timed out/i);
+
+    // Wait past the async webhook resolution to ensure zero unhandled ERR_HTTP_HEADERS_SENT
+    await new Promise((resolve) => setTimeout(resolve, 120));
+  });
 });

@@ -136,7 +136,7 @@ export async function submitLead(
   const apiBase = getApiBaseUrl();
   if (!apiBase && !import.meta.env.DEV) {
     throw new Error(
-      'Enquiry endpoint is not configured yet. Please reach out via the Contact Form or email hello@sutravia.com.'
+      'Direct enquiry server is not connected yet. Please email hello@sutravia.com directly.'
     );
   }
 

@@ -66,6 +66,6 @@ export function parseAppConfig(rawEnv: NodeJS.ProcessEnv): AppConfig {
     n8nWebhookSecret: parsed.data.N8N_WEBHOOK_SECRET,
     whatsappRecipientNumber: parsed.data.WHATSAPP_RECIPIENT_NUMBER,
     jsonLimit: '10kb',
-    requestTimeoutMs: 10_000,
+    requestTimeoutMs: 20_000,
   };
 }

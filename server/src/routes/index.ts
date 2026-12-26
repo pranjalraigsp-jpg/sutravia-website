@@ -90,6 +90,7 @@ export function createRoutes(deps: RouteDependencies): Router {
 
         const clientIp = req.ip || req.socket.remoteAddress || '0.0.0.0';
         const turnstile = await deps.verifyTurnstile(data.captchaToken, clientIp);
+        if (res.headersSent) return;
         if (!turnstile.ok) {
           deps.logger.warn(
             { requestId: req.requestId, event: 'turnstile_rejected' },
@@ -103,6 +104,7 @@ export function createRoutes(deps: RouteDependencies): Router {
         }
 
         await deps.leadService.createLead(data, clientIp);
+        if (res.headersSent) return;
         deps.logger.info(
           { requestId: req.requestId, event: 'lead_created', source: data.source },
           'Lead stored successfully'
@@ -149,6 +151,7 @@ export function createRoutes(deps: RouteDependencies): Router {
 
         const clientIp = req.ip || req.socket.remoteAddress || '0.0.0.0';
         const turnstile = await deps.verifyTurnstile(data.captchaToken, clientIp);
+        if (res.headersSent) return;
         if (!turnstile.ok) {
           deps.logger.warn(
             { requestId: req.requestId, event: 'whatsapp_turnstile_rejected' },
@@ -172,7 +175,9 @@ export function createRoutes(deps: RouteDependencies): Router {
 
         try {
           await deps.whatsappEnquiryService.submitEnquiry(data, req.requestId);
+          if (res.headersSent) return;
         } catch (err) {
+          if (res.headersSent) return;
           if (err instanceof WebhookConfigurationError) {
             res.status(503).json({
               error:
@@ -196,6 +201,7 @@ export function createRoutes(deps: RouteDependencies): Router {
           throw err;
         }
 
+        if (res.headersSent) return;
         deps.logger.info(
           {
             requestId: req.requestId,

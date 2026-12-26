@@ -92,8 +92,7 @@ export default function App() {
 
   const { formattedTime, offerExpired } = useOfferTimer(true);
 
-  function handleOpenContact() {
-    setOpenContactNonce((n) => n + 1);
+  function scrollToContactSection() {
     const contactEl = document.getElementById('contact');
     if (contactEl) {
       const reducedMotion = window.matchMedia(
@@ -106,14 +105,16 @@ export default function App() {
     }
   }
 
+  function handleOpenContact() {
+    setOpenContactNonce((n) => n + 1);
+    scrollToContactSection();
+  }
+
   function handleSelectQuote(option: string) {
     setBookingBanner('');
     setSelectedService(option);
     setSelectionNonce((n) => n + 1);
-    const contactEl = document.getElementById('contact');
-    if (contactEl) {
-      contactEl.scrollIntoView({ behavior: 'smooth' });
-    }
+    scrollToContactSection();
   }
 
   function handleOpenBooking(option: string) {
@@ -136,10 +137,7 @@ export default function App() {
     setBookingBanner(
       `Booking request received for ${details.planName}. Complete the form below so we can send payment instructions for the 40% advance (${details.advanceFormatted}).`
     );
-    const contactEl = document.getElementById('contact');
-    if (contactEl) {
-      contactEl.scrollIntoView({ behavior: 'smooth' });
-    }
+    scrollToContactSection();
   }
 
   return (

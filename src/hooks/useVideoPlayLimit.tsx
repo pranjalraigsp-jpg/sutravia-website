@@ -55,6 +55,10 @@ export function VideoPlayLimitProvider({ children }: { children: ReactNode }) {
         let maxDist = -1;
 
         for (const entry of map.values()) {
+          if (!entry.video.isConnected) {
+            farthest = entry;
+            break;
+          }
           const dist = distanceFromViewportCenter(entry.video);
           if (dist > maxDist) {
             maxDist = dist;

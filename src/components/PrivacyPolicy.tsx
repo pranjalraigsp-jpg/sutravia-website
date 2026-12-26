@@ -9,6 +9,7 @@ interface PrivacyPolicyProps {
 }
 
 export function PrivacyPolicy({ isOpen, onClose }: PrivacyPolicyProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -31,6 +32,27 @@ export function PrivacyPolicy({ isOpen, onClose }: PrivacyPolicyProps) {
       if (e.key === 'Escape') {
         e.stopPropagation();
         onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -60,6 +82,7 @@ export function PrivacyPolicy({ isOpen, onClose }: PrivacyPolicyProps) {
           className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
         >
           <motion.div
+            ref={dialogRef}
             initial={
               prefersReducedMotion
                 ? { opacity: 1 }

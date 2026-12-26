@@ -1,3 +1,4 @@
+import { SITE } from '../data/site';
 import { getApiBaseUrl } from './leads';
 
 export interface ContactWhatsAppEnquiryInput {
@@ -21,8 +22,23 @@ const DUPLICATE_WINDOW_MS = 5 * 60 * 1000;
 const DUPLICATE_STORAGE_KEY = 'sutravia_recent_whatsapp_enquiry_fp';
 const inMemoryRecentEnquiries = new Map<string, number>();
 
-function normalizeDigits(phone: string): string {
-  return phone.replace(/\D/g, '');
+export function normalizeNationalPhoneDigits(
+  rawPhone: string,
+  countryCode: string
+): string {
+  const digits = rawPhone.replace(/\D/g, '');
+  if (countryCode === '+91') {
+    if (digits.length === 12 && digits.startsWith('91')) {
+      return digits.slice(2);
+    }
+    if (digits.length === 11 && digits.startsWith('0')) {
+      return digits.slice(1);
+    }
+  }
+  if (countryCode === '+1' && digits.length === 11 && digits.startsWith('1')) {
+    return digits.slice(1);
+  }
+  return digits;
 }
 
 function buildEnquiryFingerprint(input: {
@@ -88,7 +104,7 @@ export async function submitWhatsAppEnquiry(
 
   const name = payload.name.trim().replace(/\s+/g, ' ');
   const countryCode = payload.countryCode.trim();
-  const digits = normalizeDigits(payload.phone);
+  const digits = normalizeNationalPhoneDigits(payload.phone, countryCode);
   const email = payload.email.trim().toLowerCase();
   const projectRequirements = payload.projectRequirements.trim();
   const additionalMessage = (payload.additionalMessage || '').trim();
@@ -140,11 +156,18 @@ export async function submitWhatsAppEnquiry(
     );
   }
 
+  const apiBase = getApiBaseUrl();
+  if (!apiBase && !import.meta.env.DEV) {
+    throw new Error(
+      `Direct enquiry server is not connected yet. Please email ${SITE.contact.email} directly.`
+    );
+  }
+
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), 20_000);
 
   try {
-    const res = await fetch(`${getApiBaseUrl()}/api/enquiries/whatsapp`, {
+    const res = await fetch(`${apiBase}/api/enquiries/whatsapp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,

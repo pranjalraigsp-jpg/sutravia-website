@@ -28,7 +28,10 @@ import {
   SITE,
 } from '../data/site';
 import { wakeBackendHealth } from '../lib/leads';
-import { submitWhatsAppEnquiry } from '../lib/whatsappEnquiry';
+import {
+  normalizeNationalPhoneDigits,
+  submitWhatsAppEnquiry,
+} from '../lib/whatsappEnquiry';
 
 interface FormState {
   name: string;
@@ -169,7 +172,10 @@ export function ContactFooterSection({
       return;
     }
 
-    const phoneDigits = form.phone.replace(/\D/g, '');
+    const phoneDigits = normalizeNationalPhoneDigits(
+      form.phone,
+      form.countryCode
+    );
     if (form.countryCode === '+91' && !/^[6-9]\d{9}$/.test(phoneDigits)) {
       setError(
         'Enter a valid 10-digit Indian WhatsApp / mobile number starting with 6–9.'
