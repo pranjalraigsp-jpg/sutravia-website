@@ -1,0 +1,63 @@
+name: Security & CI Checks
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: Gitleaks Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: "--config=.gitleaks.toml --redact"
+
+  backend-test-and-audit:
+    name: Backend Lint, Build, Test & Audit (/server)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - run: npm audit --audit-level=moderate
+
+  frontend-build-and-audit:
+    name: Frontend Build, Secret Scan & Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=moderate
+      - run: npm run build
+      - name: Verify production dist contains no server secret keys
+        run: |
+          if grep -rnE "TURNSTILE_SECRET_KEY|DATABASE_URL|IP_HASH_SALT|SUPABASE_SERVICE_ROLE_KEY|app_backend:" dist/; then
+            echo "ERROR: Secret identifier found in dist/ output"
+            exit 1
+          fi

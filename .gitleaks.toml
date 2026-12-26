@@ -1,0 +1,32 @@
+title = "Sutravia Portfolio Secret Scanning Rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "postgres-connection-uri-with-password"
+description = "PostgreSQL connection URI containing embedded credentials"
+regex = '''postgres(ql)?://[^:\s]+:(?!REPLACE_WITH_)[^\s@]+@[^\s]+'''
+tags = ["database", "secret"]
+
+[[rules]]
+id = "ip-hash-salt-literal"
+description = "Hardcoded IP_HASH_SALT value"
+regex = '''IP_HASH_SALT\s*=\s*['"]?(?!REPLACE_WITH_)[A-Za-z0-9+/=_-]{32,}'''
+tags = ["secret", "salt"]
+
+[[rules]]
+id = "turnstile-secret-key"
+description = "Cloudflare Turnstile secret key"
+regex = '''TURNSTILE_SECRET_KEY\s*=\s*['"]?0x[A-Za-z0-9_-]{20,}'''
+tags = ["key", "turnstile"]
+
+[allowlist]
+description = "Ignore example templates, docs, and test stubs"
+paths = [
+  '''^\.env\.example$''',
+  '''^docs/.*\.md$''',
+  '''^SECURITY\.md$''',
+  '''^README\.md$''',
+  '''^server/src/tests/.*$''',
+]
