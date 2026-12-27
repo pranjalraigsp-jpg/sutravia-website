@@ -198,14 +198,18 @@ export function AdsSection({
   const [activeFilter, setActiveFilter] = useState<AdsFilter>('all');
   const [activeAd, setActiveAd] = useState<AdItem | null>(null);
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
-  // Lock body scroll & manage focus / Escape while lightbox is open
+  // Lock body scroll & manage focus trap / Escape while lightbox is open
   useEffect(() => {
     if (!activeAd) return;
 
     const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const alreadyLocked = prevOverflow === 'hidden';
+    if (!alreadyLocked) {
+      document.body.style.overflow = 'hidden';
+    }
 
     const focusTimer = window.setTimeout(() => {
       closeBtnRef.current?.focus();
@@ -213,7 +217,29 @@ export function AdsSection({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         setActiveAd(null);
+        return;
+      }
+
+      if (e.key === 'Tab' && lightboxRef.current) {
+        const focusables = Array.from(
+          lightboxRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], video[controls], [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -221,7 +247,9 @@ export function AdsSection({
     return () => {
       window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
+      if (!alreadyLocked) {
+        document.body.style.overflow = prevOverflow;
+      }
       lastTriggerRef.current?.focus();
     };
   }, [activeAd]);
@@ -470,6 +498,7 @@ export function AdsSection({
             className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
           >
             <motion.div
+              ref={lightboxRef}
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}

@@ -233,7 +233,7 @@ const CHATBOT_KB_STATIC: ChatbotKBEntry[] = [
   {
     id: 'location',
     keywords: ['location', 'where', 'india', 'usa', 'us', 'contact', 'email', 'founder', 'pranjal'],
-    reply: `Sutravia is founded by ${SITE.founder.name} and serves clients across India and the USA. You can reach us anytime at ${SITE.contact.email} or click "Talk to a human" to message us directly on WhatsApp.`,
+    reply: `Sutravia is founded by ${SITE.founder.name} and serves clients across India and the USA. You can reach us anytime at ${SITE.contact.email} or submit the Contact Form below and ${SITE.founder.name} will reply directly.`,
   },
   {
     id: 'greeting',

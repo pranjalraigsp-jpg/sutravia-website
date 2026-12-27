@@ -1,0 +1,9 @@
+/login    /            301
+/signup   /            301
+/sign-in  /            301
+/sign-up  /            301
+/signin   /            301
+/register /            301
+/welcome  /            301
+/auth     /            301
+/*        /index.html  200

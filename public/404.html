@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Sutravia</title>
+    <meta name="robots" content="noindex" />
+    <script>
+      (function () {
+        var path = window.location.pathname || '/';
+        var match = path.match(/^\/(sutravia-website|sutravia-portfolio)(\/|$)/i);
+        var homeUrl = window.location.origin + (match ? '/' + match[1] + '/' : '/');
+        window.location.replace(homeUrl);
+      })();
+    </script>
+  </head>
+  <body style="background:#0C0C0C;color:#D7E2EA;font-family:sans-serif;padding:2rem;text-align:center;">
+    <p>Redirecting to <a href="./" style="color:#D7E2EA;">Sutravia home</a>...</p>
+  </body>
+</html>

@@ -10,6 +10,9 @@ export interface AppConfig {
   allowedOrigins: string[];
   turnstileSecretKey: string;
   ipHashSalt: string;
+  n8nWebhookUrl: string;
+  n8nWebhookSecret: string;
+  whatsappRecipientNumber: string;
   jsonLimit: string;
   requestTimeoutMs: number;
 }
@@ -39,6 +42,9 @@ export function parseAppConfig(rawEnv: NodeJS.ProcessEnv): AppConfig {
     ALLOWED_ORIGINS: rawEnv.ALLOWED_ORIGINS,
     TURNSTILE_SECRET_KEY: rawEnv.TURNSTILE_SECRET_KEY,
     IP_HASH_SALT: rawEnv.IP_HASH_SALT,
+    N8N_WEBHOOK_URL: rawEnv.N8N_WEBHOOK_URL,
+    N8N_WEBHOOK_SECRET: rawEnv.N8N_WEBHOOK_SECRET,
+    WHATSAPP_RECIPIENT_NUMBER: rawEnv.WHATSAPP_RECIPIENT_NUMBER,
   });
 
   if (!parsed.success) {
@@ -56,7 +62,10 @@ export function parseAppConfig(rawEnv: NodeJS.ProcessEnv): AppConfig {
     allowedOrigins: parsed.data.ALLOWED_ORIGINS,
     turnstileSecretKey: parsed.data.TURNSTILE_SECRET_KEY,
     ipHashSalt: parsed.data.IP_HASH_SALT,
+    n8nWebhookUrl: parsed.data.N8N_WEBHOOK_URL,
+    n8nWebhookSecret: parsed.data.N8N_WEBHOOK_SECRET,
+    whatsappRecipientNumber: parsed.data.WHATSAPP_RECIPIENT_NUMBER,
     jsonLimit: '10kb',
-    requestTimeoutMs: 10_000,
+    requestTimeoutMs: 20_000,
   };
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { MessageCircle, Send, X } from 'lucide-react';
+import { Mail, MessageCircle, Send, X } from 'lucide-react';
 import { Logo } from './Logo';
 import { HAS_TURNSTILE_SITE_KEY, TurnstileWidget } from './TurnstileWidget';
 import {
@@ -30,10 +30,10 @@ function formatTime() {
 
 export function ChatbotWidget({
   offerExpired = false,
-  visitorName,
+  onContactClick,
 }: {
   offerExpired?: boolean;
-  visitorName?: string;
+  onContactClick?: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -41,52 +41,72 @@ export function ChatbotWidget({
   const [leadStep, setLeadStep] = useState<LeadCaptureStep>('idle');
   const [leadDraft, setLeadDraft] = useState({ name: '', interest: '', email: '', phone: '' });
   const [chatCaptchaToken, setChatCaptchaToken] = useState('');
+  const [chatCaptchaResetCount, setChatCaptchaResetCount] = useState(0);
   const [chatError, setChatError] = useState('');
   const [chatSending, setChatSending] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: 'welcome',
       sender: 'bot',
-      text: getPersonalizedWelcomeMessage(visitorName),
+      text: getPersonalizedWelcomeMessage(),
       time: formatTime(),
     },
   ]);
 
-  useEffect(() => {
-    if (!visitorName) return;
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.id === 'welcome'
-          ? { ...m, text: getPersonalizedWelcomeMessage(visitorName) }
-          : m
-      )
-    );
-  }, [visitorName]);
-
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const launcherBtnRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
   const listEndRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion();
 
-  const whatsappUrl = `https://wa.me/${SITE.contact.whatsappNumber}?text=${encodeURIComponent(
-    'Hi Sutravia! I chatted with your assistant and would like to speak with the founder.'
-  )}`;
-
-  // Move focus to input when panel opens
+  // Move focus to input on open, and restore focus to launcher on close
   useEffect(() => {
     if (isOpen) {
+      wasOpenRef.current = true;
       const timer = window.setTimeout(() => {
         inputRef.current?.focus();
       }, 150);
       return () => window.clearTimeout(timer);
     }
+
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const timer = window.setTimeout(() => {
+        launcherBtnRef.current?.focus();
+      }, 60);
+      return () => window.clearTimeout(timer);
+    }
   }, [isOpen]);
 
-  // Escape key closes panel
+  // Escape closes dialog and Tab stays trapped inside chat panel while open
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         setIsOpen(false);
+        return;
+      }
+
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -117,19 +137,27 @@ export function ChatbotWidget({
 
   async function sendUserMessage(rawText: string) {
     const text = rawText.trim();
-    if (!text || isTyping) return;
+    if (!text || isTyping || chatSending) return;
 
     setInput('');
     appendMessage('user', text);
 
+    // Cancel any lingering verification banner if the user resumes chatting
+    if (leadStep === 'awaiting-verify') {
+      setLeadStep('idle');
+      setChatError('');
+      setChatCaptchaToken('');
+    }
+
     // Handle "Talk to a human" directly
     if (text.toLowerCase() === 'talk to a human') {
+      setLeadStep('idle');
       setIsTyping(true);
       window.setTimeout(() => {
         setIsTyping(false);
         appendMessage(
           'bot',
-          `You can chat directly with ${SITE.founder.name} on WhatsApp or jump to our contact form below.`,
+          `Submit your enquiry via our Contact Form below or email ${SITE.contact.email}, and ${SITE.founder.name} will contact you personally on WhatsApp or email.`,
           { showHumanActions: true }
         );
       }, 350);
@@ -166,33 +194,48 @@ export function ChatbotWidget({
       const phoneMatch = text.match(/\+?[0-9][0-9\s-]{7,18}/);
 
       if (!emailMatch) {
-        if (phoneMatch) {
-          setLeadDraft((prev) => ({ ...prev, phone: phoneMatch[0].replace(/\s+/g, '') }));
+        if (!phoneMatch && (!matchLocalKB(text, offerExpired).isFallback || text.includes('?'))) {
+          setLeadStep('idle');
+        } else {
+          if (phoneMatch) {
+            const compactPhone = phoneMatch[0].replace(/[\s()-]/g, '');
+            const e164Candidate = /^[6-9]\d{9}$/.test(compactPhone)
+              ? `+91${compactPhone}`
+              : compactPhone;
+            setLeadDraft((prev) => ({ ...prev, phone: e164Candidate }));
+          }
+          setIsTyping(true);
+          window.setTimeout(() => {
+            setIsTyping(false);
+            appendMessage(
+              'bot',
+              'Could you please share a valid email address so we can send your custom quote?'
+            );
+          }, 300);
+          return;
         }
-        setIsTyping(true);
-        window.setTimeout(() => {
-          setIsTyping(false);
-          appendMessage(
-            'bot',
-            'Could you please share a valid email address so we can send your custom quote?'
-          );
-        }, 300);
+      } else {
+        const compactPhone = phoneMatch ? phoneMatch[0].replace(/[\s()-]/g, '') : '';
+        const e164Candidate =
+          compactPhone && /^[6-9]\d{9}$/.test(compactPhone)
+            ? `+91${compactPhone}`
+            : compactPhone;
+
+        setLeadDraft((prev) => ({
+          ...prev,
+          email: emailMatch[0],
+          phone: prev.phone || e164Candidate,
+        }));
+        setChatError('');
+        setChatCaptchaToken('');
+        setChatCaptchaResetCount((n) => n + 1);
+        setLeadStep('awaiting-verify');
+        appendMessage(
+          'bot',
+          `Thanks, ${leadDraft.name}! Click "Send Quote Request" below to finish.`
+        );
         return;
       }
-
-      setLeadDraft((prev) => ({
-        ...prev,
-        email: emailMatch[0],
-        phone: prev.phone || (phoneMatch ? phoneMatch[0].replace(/\s+/g, '') : ''),
-      }));
-      setChatError('');
-      setChatCaptchaToken('');
-      setLeadStep('awaiting-verify');
-      appendMessage(
-        'bot',
-        `Thanks, ${leadDraft.name}! Click "Send Quote Request" below to finish.`
-      );
-      return;
     }
 
     setIsTyping(true);
@@ -243,32 +286,48 @@ export function ChatbotWidget({
 
   return (
     <>
-      {/* Floating Launcher Button */}
+      {/* Fixed Global Contact + Chatbot Floating Controls */}
       <motion.div
         initial={prefersReducedMotion ? false : { scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.4, delay: 0.4 }}
-        className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50"
+        className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)]"
       >
         {!isOpen ? (
-          <div className="relative">
-            {!prefersReducedMotion ? (
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 rounded-full animate-ping opacity-35 bg-[#B600A8]"
-              />
-            ) : null}
+          <div className="flex items-center gap-2.5 sm:gap-3.5">
             <button
               type="button"
               onClick={() => {
                 wakeBackendHealth();
-                setIsOpen(true);
+                onContactClick?.();
               }}
-              aria-label="Open Sutravia Assistant chat"
-              className="contact-btn relative w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-white shadow-2xl hover:scale-105 active:scale-95 transition-transform duration-200"
+              aria-label="Contact Me — open contact form"
+              className="contact-btn h-12 sm:h-14 px-5 sm:px-7 rounded-full inline-flex items-center justify-center gap-2 text-white font-medium uppercase tracking-widest text-[11px] sm:text-sm hover:scale-[1.03] active:scale-[0.98] transition-transform duration-200 select-none whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0C0C0C] cursor-pointer"
             >
-              <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6" />
+              <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Contact Me</span>
             </button>
+
+            <div className="relative shrink-0">
+              {!prefersReducedMotion ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full animate-ping opacity-35 bg-[#B600A8]"
+                />
+              ) : null}
+              <button
+                ref={launcherBtnRef}
+                type="button"
+                onClick={() => {
+                  wakeBackendHealth();
+                  setIsOpen(true);
+                }}
+                aria-label="Open Sutravia Assistant chat"
+                className="contact-btn relative w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-white hover:scale-105 active:scale-95 transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0C0C0C] cursor-pointer"
+              >
+                <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6" />
+              </button>
+            </div>
           </div>
         ) : null}
       </motion.div>
@@ -277,6 +336,7 @@ export function ChatbotWidget({
       <AnimatePresence>
         {isOpen ? (
           <motion.div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Sutravia Assistant"
@@ -343,19 +403,15 @@ export function ChatbotWidget({
                     {msg.showHumanActions ? (
                       <div className="flex flex-wrap gap-2 mt-2.5">
                         <a
-                          href={whatsappUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center rounded-full bg-[#14998F]/20 border border-[#14998F]/70 px-3 py-1 text-xs font-medium text-[#D7E2EA] hover:bg-[#14998F]/35 transition-colors"
-                        >
-                          WhatsApp Chat
-                        </a>
-                        <a
                           href="#contact"
-                          onClick={() => setIsOpen(false)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setIsOpen(false);
+                            onContactClick?.();
+                          }}
                           className="inline-flex items-center rounded-full border border-[#D7E2EA]/35 px-3 py-1 text-xs font-medium text-[#D7E2EA] hover:bg-[#D7E2EA]/10 transition-colors"
                         >
-                          Contact Form
+                          Open Contact Form
                         </a>
                       </div>
                     ) : null}
@@ -390,6 +446,7 @@ export function ChatbotWidget({
                 <TurnstileWidget
                   onToken={setChatCaptchaToken}
                   onExpire={() => setChatCaptchaToken('')}
+                  resetCounter={chatCaptchaResetCount}
                 />
                 {chatError && (
                   <p role="alert" className="text-xs text-[#FF7A90] text-center">
@@ -408,11 +465,21 @@ export function ChatbotWidget({
                       setChatError('');
                       setChatSending(true);
                       try {
+                        const rawPhone = leadDraft.phone.trim();
+                        const validE164 = /^\+[1-9]\d{6,14}$/.test(rawPhone)
+                          ? rawPhone
+                          : undefined;
+                        const messageText =
+                          !validE164 && rawPhone
+                            ? `${leadDraft.interest || 'Chatbot Quote Request'} (Phone: ${rawPhone})`
+                            : leadDraft.interest || 'Chatbot Quote Request';
+
                         await submitLead({
                           name: leadDraft.name || 'Website Visitor',
                           email: leadDraft.email,
-                          phone: leadDraft.phone || undefined,
-                          message: leadDraft.interest || 'Chatbot Quote Request',
+                          phone: validE164,
+                          service: 'Chatbot Enquiry',
+                          message: messageText,
                           captchaToken: chatCaptchaToken || 'dev-local-bypass',
                           source: 'chatbot',
                         });
@@ -420,12 +487,14 @@ export function ChatbotWidget({
                         const capturedEmail = leadDraft.email;
                         setLeadStep('idle');
                         setLeadDraft({ name: '', interest: '', email: '', phone: '' });
+                        setChatCaptchaResetCount((n) => n + 1);
                         appendMessage(
                           'bot',
                           `Got it, ${capturedName}! We've noted your email (${capturedEmail}) and ${SITE.founder.name} will reach out shortly with a custom quote.`,
                           { showHumanActions: true }
                         );
                       } catch (err) {
+                        setChatCaptchaResetCount((n) => n + 1);
                         setChatError(
                           err instanceof Error
                             ? err.message

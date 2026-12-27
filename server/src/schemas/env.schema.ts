@@ -51,8 +51,53 @@ export const envSchema = z
       .string()
       .trim()
       .min(32, 'IP_HASH_SALT must be at least 32 characters for safe HMAC hashing.'),
+    N8N_WEBHOOK_URL: z
+      .string()
+      .trim()
+      .optional()
+      .default('')
+      .refine(
+        (val) => {
+          if (!val) return true;
+          try {
+            const u = new URL(val);
+            return u.protocol === 'https:' || u.protocol === 'http:';
+          } catch {
+            return false;
+          }
+        },
+        { message: 'N8N_WEBHOOK_URL must be a valid https:// (or local dev http://) URL.' }
+      ),
+    N8N_WEBHOOK_SECRET: z.string().trim().optional().default(''),
+    WHATSAPP_RECIPIENT_NUMBER: z
+      .string()
+      .trim()
+      .optional()
+      .default('')
+      .refine((val) => !val || /^\+[1-9]\d{7,14}$/.test(val), {
+        message: 'WHATSAPP_RECIPIENT_NUMBER must be in E.164 format (e.g. +91XXXXXXXXXX).',
+      }),
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.NODE_ENV === 'production' && data.N8N_WEBHOOK_URL) {
+      const parsed = new URL(data.N8N_WEBHOOK_URL);
+      if (parsed.protocol !== 'https:') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['N8N_WEBHOOK_URL'],
+          message: 'N8N_WEBHOOK_URL must use HTTPS in production.',
+        });
+      }
+    }
+    if (data.N8N_WEBHOOK_URL && data.N8N_WEBHOOK_SECRET.length < 16) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['N8N_WEBHOOK_SECRET'],
+        message: 'N8N_WEBHOOK_SECRET must be at least 16 characters when N8N_WEBHOOK_URL is set.',
+      });
+    }
+  });
 
 export type ValidatedEnvInput = z.input<typeof envSchema>;
 export type ValidatedEnv = z.output<typeof envSchema>;

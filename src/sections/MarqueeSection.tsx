@@ -9,6 +9,15 @@ const row2Base = MARQUEE_TILES.slice(11);
 const row1Tripled = [...row1Base, ...row1Base, ...row1Base];
 const row2Tripled = [...row2Base, ...row2Base, ...row2Base];
 
+// Each tile is w-[420px] + gap-3 (12px) = 432px per item.
+const TILE_PITCH_PX = 432;
+const ROW1_LOOP_PX = row1Base.length * TILE_PITCH_PX;
+const ROW2_LOOP_PX = row2Base.length * TILE_PITCH_PX;
+
+function wrapModulo(value: number, modulus: number): number {
+  return ((value % modulus) + modulus) % modulus;
+}
+
 function MarqueeTile({
   item,
   playId,
@@ -195,11 +204,15 @@ export function MarqueeSection() {
       </p>
 
       <div className="flex flex-col gap-3">
-        {/* Row 1: moves RIGHT on scroll */}
+        {/* Row 1: moves RIGHT seamlessly on scroll with zero left/right edge gap */}
         <div
           className="flex gap-3 w-max"
           style={{
-            transform: `translate3d(${offset - 200}px, 0, 0)`,
+            transform: `translate3d(${
+              prefersReducedMotion
+                ? 0
+                : -ROW1_LOOP_PX + wrapModulo(offset, ROW1_LOOP_PX)
+            }px, 0, 0)`,
             willChange: 'transform',
           }}
         >
@@ -212,11 +225,13 @@ export function MarqueeSection() {
           ))}
         </div>
 
-        {/* Row 2: moves LEFT on scroll */}
+        {/* Row 2: moves LEFT seamlessly on scroll with zero left/right edge gap */}
         <div
           className="flex gap-3 w-max"
           style={{
-            transform: `translate3d(${-(offset - 200)}px, 0, 0)`,
+            transform: `translate3d(${
+              prefersReducedMotion ? 0 : -wrapModulo(offset, ROW2_LOOP_PX)
+            }px, 0, 0)`,
             willChange: 'transform',
           }}
         >

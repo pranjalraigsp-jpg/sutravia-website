@@ -34,8 +34,8 @@ npm run preview
   - `src/data/site.ts` — Search for `TODO:` comments to update:
     - Founder surname (if needed)
     - Business email (`SITE.contact.email`)
-    - WhatsApp number (`SITE.contact.whatsappNumber`)
     - Social links (`SITE.contact.socials`)
+  - Private WhatsApp recipient credentials are stored strictly server-side (`server/.env` / Render environment variables) and n8n environment variables — never in frontend code.
 
 - **Marquee Showcase Tiles & Optional Images**
   - `src/data/marquee.ts` — Edit `MARQUEE_TILES` (tags, titles, gradient accents, and optional `image` paths).
@@ -60,31 +60,26 @@ npm run preview
   - `src/data/pricing.ts` — Edit `PRICING_PLANS` (`Basic`, `Standard`, `Premium`), `PRICING_ADDON` (`Add-on: AI UGC & CGI Ads`), `CUSTOM_AUTOMATION_ADDON` (`Custom AI Automation & AI Agents`), `ADVANCE_PERCENT = 40`, and optional public `advancePaymentLink` URLs. Discount percentages (`XX% OFF`), 40% advance (`getAdvance()`), and 60% balance (`getBalance()`) are automatically calculated from the currently shown price and formatted in INR (`en-IN`).
   - `src/lib/payments.ts` & `src/components/AdvancePaymentModal.tsx` — Clicking **Book [Plan]** or **Add 10 videos** opens the 40% booking confirmation dialog. Configure `startAdvancePayment()` (`TODO:`) with Razorpay/Cashfree/UPI links—always create payment gateway orders on a backend server and never put secret API keys in front-end code.
   - `src/data/payment.ts` — Edit the 3 `"How payment works"` steps (`PAYMENT_STEPS`), `"Payment terms"` accordion bullets (`PAYMENT_TERMS`), and chatbot refund/invoice copy (`REFUND_INVOICE_CHAT_REPLY`).
-  - `src/hooks/useOfferTimer.ts` & `src/components/OfferTimer.tsx` — Change `OFFER_MINUTES = 15` to adjust the countdown duration. The timer starts after the Welcome Gate is completed, stores the end timestamp in `sessionStorage` (with a safe fallback if storage is unavailable), and restores full original prices (and recalculated 40% / 60% payment amounts) at `00:00`.
+  - `src/hooks/useOfferTimer.ts` & `src/components/OfferTimer.tsx` — Change `OFFER_MINUTES = 15` to adjust the countdown duration. The timer starts immediately when the landing page loads, stores the end timestamp in `sessionStorage` (with a safe fallback if storage is unavailable), and restores full original prices (and recalculated 40% / 60% payment amounts) at `00:00`.
 
 - **Client Reviews**
   - `src/data/reviews.ts` — Update `REVIEWS` and `REVIEWS_SUMMARY`.
 
-- **Security Architecture, Hardened API Server (`/server`) & Single-Admin `/admin` Portal**
-  - See [SECURITY.md](./SECURITY.md) for the full OWASP Top 10 review, security controls table, and production checklist.
-  - **Quick setup:**
-    1. Copy `.env.example` to `.env` (never commit `.env`).
-    2. Generate your single admin **Argon2id** password hash (12+ chars, upper/lower/number/special, `zxcvbn` checked) and **TOTP 2FA** secret:
-       ```bash
-       npm run admin:setup
-       ```
-    3. Run the hardened backend server alongside Vite dev mode:
+- **Security Architecture, Hardened API Server (`/server`) & WhatsApp / n8n Webhook Integration**
+  - See [SECURITY.md](./SECURITY.md) and [docs/whatsapp-n8n-setup.md](./docs/whatsapp-n8n-setup.md) for the full security controls, Render deployment setup, and self-hosted n8n WhatsApp workflow.
+  - **Quick local backend setup:**
+    1. Copy `.env.example` to `server/.env` (never commit `.env` files).
+    2. Start the hardened backend API server alongside Vite dev mode:
        ```bash
        npm run dev:server
        npm run dev
        ```
-    4. Visit `/admin` to sign in, manage **Projects**, **Blogs** (HTML sanitized server-side + `DOMPurify`), **Leads**, **Media Uploads**, **2FA**, and **Audit Logs**.
-  - Public visitor registration is completely disabled (`POST /api/auth/register` returns `403`); the `WelcomeGate` popup captures enquiry leads only (`POST /api/leads`).
+    3. Visitors land directly on the public portfolio (no visitor login or `/admin` routes exist in this codebase). Leads are stored via `POST /api/leads` (least-privilege `app_backend` Postgres role) and Contact Form enquiries forward through `POST /api/enquiries/whatsapp` to your self-hosted n8n instance.
 
 - **Chatbot Answers & Backend Integration**
   - `src/data/chatbotKB.ts` — Edit keyword responses (`buildChatbotKB()` / `CHATBOT_KB_STATIC`) and welcome/fallback copy.
-  - `src/lib/leads.ts` — Edit `submitLead()` (`TODO:` marks where to connect Google Sheets, Formspree, EmailJS, or your CRM webhook).
-  - Optional AI endpoint: set `VITE_CHAT_API_URL` in `.env` to route chat messages to a backend LLM endpoint. Never store secret API keys in front-end code.
+  - `src/lib/leads.ts` & `src/lib/whatsappEnquiry.ts` — Connect to `VITE_API_BASE_URL` (`/api/leads` and `/api/enquiries/whatsapp`).
+  - Optional AI endpoint: set `VITE_CHAT_API_URL` in repository variables to route chat messages to a backend LLM endpoint. Never store secret API keys in front-end code.
 
 - **Contact Form Submission**
-  - `src/sections/ContactFooterSection.tsx` — Connects to `submitLead()` in `src/lib/leads.ts`.
+  - `src/sections/ContactFooterSection.tsx` — Connects to `submitWhatsAppEnquiry()` in `src/lib/whatsappEnquiry.ts` (`POST /api/enquiries/whatsapp`).

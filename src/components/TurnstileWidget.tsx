@@ -49,6 +49,7 @@ export function TurnstileWidget({
     if (!siteKey || !containerRef.current) return;
 
     let cancelled = false;
+    let attachedScript: HTMLScriptElement | null = null;
     const renderWidget = () => {
       if (cancelled || !containerRef.current || !window.turnstile) return;
       containerRef.current.innerHTML = '';
@@ -73,12 +74,14 @@ export function TurnstileWidget({
         'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]'
       );
       if (existingScript) {
+        attachedScript = existingScript;
         existingScript.addEventListener('load', renderWidget);
       } else {
         const script = document.createElement('script');
         script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
         script.async = true;
         script.defer = true;
+        attachedScript = script;
         script.addEventListener('load', renderWidget);
         document.head.appendChild(script);
       }
@@ -86,6 +89,7 @@ export function TurnstileWidget({
 
     return () => {
       cancelled = true;
+      attachedScript?.removeEventListener('load', renderWidget);
       if (widgetIdRef.current && window.turnstile?.remove) {
         try {
           window.turnstile.remove(widgetIdRef.current);
@@ -109,9 +113,12 @@ export function TurnstileWidget({
   }, [resetCounter]);
 
   if (!siteKey) {
+    if (!import.meta.env.DEV) {
+      return null;
+    }
     return (
       <p className={`text-[11px] text-[#D7E2EA]/50 text-center ${className}`}>
-        Security CAPTCHA active when <code className="text-[#D7E2EA]/75">VITE_TURNSTILE_SITE_KEY</code> is configured.
+        Dev mode: Turnstile active when <code className="text-[#D7E2EA]/75">VITE_TURNSTILE_SITE_KEY</code> is set.
       </p>
     );
   }

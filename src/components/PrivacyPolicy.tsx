@@ -9,6 +9,7 @@ interface PrivacyPolicyProps {
 }
 
 export function PrivacyPolicy({ isOpen, onClose }: PrivacyPolicyProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -31,6 +32,27 @@ export function PrivacyPolicy({ isOpen, onClose }: PrivacyPolicyProps) {
       if (e.key === 'Escape') {
         e.stopPropagation();
         onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -60,6 +82,7 @@ export function PrivacyPolicy({ isOpen, onClose }: PrivacyPolicyProps) {
           className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
         >
           <motion.div
+            ref={dialogRef}
             initial={
               prefersReducedMotion
                 ? { opacity: 1 }
@@ -99,9 +122,10 @@ export function PrivacyPolicy({ isOpen, onClose }: PrivacyPolicyProps) {
                 <strong className="font-medium text-[#D7E2EA]">
                   1. Information We Collect:
                 </strong>{' '}
-                When you sign up, sign in, or submit an enquiry on{' '}
-                {SITE.brandName}, we collect your name, email address, and phone
-                number to reply to enquiries and prepare project quotes.
+                When you submit an enquiry or booking request on{' '}
+                {SITE.brandName}, we collect your name, email address, phone
+                number, selected package, and project requirements to prepare
+                your quote and reply directly.
               </p>
               <p>
                 <strong className="font-medium text-[#D7E2EA]">
@@ -113,12 +137,11 @@ export function PrivacyPolicy({ isOpen, onClose }: PrivacyPolicyProps) {
               </p>
               <p>
                 <strong className="font-medium text-[#D7E2EA]">
-                  3. No Public Visitor Accounts:
+                  3. No Visitor Accounts Required:
                 </strong>{' '}
-                Public visitor sign-up and registration are disabled on{' '}
-                {SITE.brandName}. Only enquiry details you voluntarily submit
-                are processed, while admin access is restricted to the site
-                owner.
+                {SITE.brandName} does not require public account registration or
+                login. Only the project details you voluntarily submit through
+                our enquiry forms are processed.
               </p>
               <p>
                 <strong className="font-medium text-[#D7E2EA]">
@@ -131,8 +154,8 @@ export function PrivacyPolicy({ isOpen, onClose }: PrivacyPolicyProps) {
                 <strong className="font-medium text-[#D7E2EA]">
                   5. Deletion &amp; Contact:
                 </strong>{' '}
-                You may request access to or deletion of your account and
-                contact details at any time by emailing{' '}
+                You may request access to or deletion of your submitted enquiry
+                details at any time by emailing{' '}
                 <a
                   href={`mailto:${SITE.contact.email}`}
                   className="underline text-[#D7E2EA] hover:text-white"

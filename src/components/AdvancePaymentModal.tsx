@@ -3,7 +3,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, Clock, X } from 'lucide-react';
 import { ContactButton } from './ContactButton';
 import { Logo } from './Logo';
-import { HAS_TURNSTILE_SITE_KEY, TurnstileWidget } from './TurnstileWidget';
 import {
   ADVANCE_PERCENT,
   BookableItem,
@@ -11,18 +10,13 @@ import {
   getAdvance,
   getBalance,
 } from '../data/pricing';
-import { submitLead, wakeBackendHealth } from '../lib/leads';
+import { wakeBackendHealth } from '../lib/leads';
 import { startAdvancePayment } from '../lib/payments';
 
 interface AdvancePaymentModalProps {
   item: BookableItem | null;
   offerExpired: boolean;
   formattedTime: string;
-  visitor?: {
-    name: string;
-    email: string;
-    phone: string;
-  } | null;
   onClose: () => void;
   onBookedWithoutLink: (details: {
     contactOption: string;
@@ -35,14 +29,11 @@ export function AdvancePaymentModal({
   item,
   offerExpired,
   formattedTime,
-  visitor,
   onClose,
   onBookedWithoutLink,
 }: AdvancePaymentModalProps) {
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState('');
-  const [captchaResetCount, setCaptchaResetCount] = useState(0);
   const [modalError, setModalError] = useState('');
   const prefersReducedMotion = useReducedMotion();
 
@@ -59,8 +50,6 @@ export function AdvancePaymentModal({
     setAgreed(false);
     setSubmitting(false);
     setModalError('');
-    setCaptchaToken('');
-    setCaptchaResetCount((n) => n + 1);
     prevFocusRef.current = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     const alreadyLocked = prevOverflow === 'hidden';
@@ -82,7 +71,7 @@ export function AdvancePaymentModal({
       if (e.key === 'Tab' && dialogRef.current) {
         const focusables = Array.from(
           dialogRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
           )
         ).filter((el) => el.offsetParent !== null);
 
@@ -124,11 +113,6 @@ export function AdvancePaymentModal({
     if (!item || !agreed || submitting) return;
     setModalError('');
 
-    if (HAS_TURNSTILE_SITE_KEY && !captchaToken) {
-      setModalError('Please complete the security check below.');
-      return;
-    }
-
     setSubmitting(true);
     try {
       const paymentResult = await startAdvancePayment({
@@ -140,17 +124,6 @@ export function AdvancePaymentModal({
         paymentLink: item.advancePaymentLink,
       });
 
-      if (visitor?.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(visitor.email)) {
-        await submitLead({
-          name: visitor.name || 'Website Visitor',
-          email: visitor.email,
-          phone: visitor.phone || undefined,
-          message: `Booking ${item.name}: pay ${formatINR(advanceAmount)} (${ADVANCE_PERCENT}%) to start, ${formatINR(balanceAmount)} after completion.`,
-          captchaToken: captchaToken || 'dev-local-bypass',
-          source: 'book-button',
-        });
-      }
-
       if (paymentResult.openedExternalLink) {
         onClose();
       } else {
@@ -161,7 +134,6 @@ export function AdvancePaymentModal({
         });
       }
     } catch (err) {
-      setCaptchaResetCount((n) => n + 1);
       setModalError(
         err instanceof Error
           ? err.message
@@ -311,13 +283,6 @@ export function AdvancePaymentModal({
                 remaining {balancePercent}% after completion.
               </label>
             </div>
-
-            <TurnstileWidget
-              onToken={setCaptchaToken}
-              onExpire={() => setCaptchaToken('')}
-              resetCounter={captchaResetCount}
-              className="mb-4"
-            />
 
             {modalError ? (
               <p role="alert" className="text-xs text-[#FF7A90] text-center mb-4">

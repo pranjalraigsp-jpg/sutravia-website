@@ -15,9 +15,14 @@ export function createErrorHandler(logger: Logger) {
     err: unknown,
     req: Request,
     res: Response,
-    _next: NextFunction
+    next: NextFunction
   ): void => {
     const requestId = req.requestId;
+
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
 
     if (err instanceof CorsOriginError) {
       logger.warn({ requestId, event: 'cors_rejected' }, 'CORS origin denied');
