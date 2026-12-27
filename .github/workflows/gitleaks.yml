@@ -14,12 +14,13 @@ jobs:
     name: Gitleaks Secret Scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: ".gitleaks.toml"
 
   backend-test-and-audit:
     name: Backend Lint, Build, Test & Audit (/server)
@@ -28,8 +29,8 @@ jobs:
       run:
         working-directory: server
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: "npm"
@@ -44,8 +45,8 @@ jobs:
     name: Frontend Build, Secret Scan & Audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: "npm"
@@ -55,7 +56,7 @@ jobs:
       - run: npm run build
       - name: Verify production dist contains no server secret keys
         run: |
-          if grep -rnE "TURNSTILE_SECRET_KEY|DATABASE_URL|IP_HASH_SALT|SUPABASE_SERVICE_ROLE_KEY|app_backend:" dist/; then
+          if grep -rnE "TURNSTILE_SECRET_KEY|DATABASE_URL|IP_HASH_SALT|SUPABASE_SERVICE_ROLE_KEY|N8N_WEBHOOK_SECRET|WHATSAPP_ACCESS_TOKEN|WHATSAPP_RECIPIENT_NUMBER|app_backend:" dist/; then
             echo "ERROR: Secret identifier found in dist/ output"
             exit 1
           fi

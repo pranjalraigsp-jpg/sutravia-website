@@ -1,0 +1,68 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/login"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/signup"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/sign-in"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/sign-up"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/signin"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/register"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/welcome"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/auth"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://shrug-person-78902957.figma.site; media-src 'self'; connect-src 'self' https://challenges.cloudflare.com https://YOUR-RENDER-BACKEND.onrender.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

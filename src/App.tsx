@@ -29,25 +29,42 @@ const LEGACY_REMOVED_PATH_PREFIXES = [
   '/signin',
   '/register',
   '/welcome',
+  '/auth',
   '/admin',
 ];
 
+const STALE_AUTH_KEY_EXACT = [
+  'sutravia_welcome_gate',
+  'sutravia_returning',
+  'sutravia_supabase_public_config',
+];
+
+const STALE_AUTH_KEY_PATTERNS = [
+  /^sb-[a-z0-9]+-auth-token/i,
+  /^firebase:/i,
+  /^sutravia_auth/i,
+];
+
+function clearAuthKeysFromStorage(storage: Storage): void {
+  for (const key of STALE_AUTH_KEY_EXACT) {
+    storage.removeItem(key);
+  }
+  for (let i = storage.length - 1; i >= 0; i--) {
+    const k = storage.key(i);
+    if (k && STALE_AUTH_KEY_PATTERNS.some((re) => re.test(k))) {
+      storage.removeItem(k);
+    }
+  }
+}
+
 function clearStaleBrowserStorage(): void {
   try {
-    const keysToRemove = [
-      'sutravia_welcome_gate',
-      'sutravia_returning',
-      'sutravia_supabase_public_config',
-    ];
-    for (const key of keysToRemove) {
-      window.localStorage.removeItem(key);
-    }
-    for (let i = window.localStorage.length - 1; i >= 0; i--) {
-      const k = window.localStorage.key(i);
-      if (k && /^sb-[a-z0-9]+-auth-token/i.test(k)) {
-        window.localStorage.removeItem(k);
-      }
-    }
+    clearAuthKeysFromStorage(window.localStorage);
+  } catch {
+    // Ignore storage access errors in restricted browsing modes
+  }
+  try {
+    clearAuthKeysFromStorage(window.sessionStorage);
   } catch {
     // Ignore storage access errors in restricted browsing modes
   }
@@ -71,6 +88,11 @@ function redirectLegacyPathsToHome(): void {
   if (isRemovedLegacyRoute) {
     window.history.replaceState(null, '', normalizedBase);
   }
+}
+
+if (typeof window !== 'undefined') {
+  clearStaleBrowserStorage();
+  redirectLegacyPathsToHome();
 }
 
 export default function App() {
